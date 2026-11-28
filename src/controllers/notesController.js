@@ -1,16 +1,19 @@
+// src/controllers/notesController.js
 import { Note } from '../models/note.js';
 import createHttpError from 'http-errors';
 
-// 1. Отримати всі нотатки (з використанням чейнінгу .where())
+// 1. Отримати всі нотатки поточного користувача
 export const getAllNotes = async (req, res, next) => {
   try {
     const { page = 1, perPage = 10, tag, search } = req.query;
+    const userId = req.user._id;
 
     const parsedPage = parseInt(page, 10);
     const parsedPerPage = parseInt(perPage, 10);
     const skip = (parsedPage - 1) * parsedPerPage;
 
-    const notesQuery = Note.find();
+    // Шукаємо нотатки обов'язково за userId поточного користувача
+    const notesQuery = Note.find({ userId });
 
     if (tag) {
       notesQuery.where('tag').equals(tag);
@@ -44,11 +47,13 @@ export const getAllNotes = async (req, res, next) => {
   }
 };
 
-// 2. Отримати нотатку за ID
+// 2. Отримати нотатку за ID (тільки якщо вона належить користувачу)
 export const getNoteById = async (req, res, next) => {
   try {
     const { noteId } = req.params;
-    const note = await Note.findById(noteId);
+    const userId = req.user._id;
+
+    const note = await Note.findOne({ _id: noteId, userId });
 
     if (!note) {
       throw createHttpError(404, 'Note not found');
@@ -60,24 +65,36 @@ export const getNoteById = async (req, res, next) => {
   }
 };
 
-// 3. Створити нову нотатку
+// 3. Створити нову нотатку (додаємо userId з req.user)
 export const createNote = async (req, res, next) => {
   try {
-    const newNote = await Note.create(req.body);
+    const userId = req.user._id;
+
+    const newNote = await Note.create({
+      ...req.body,
+      userId,
+    });
+
     res.status(201).json(newNote);
   } catch (error) {
     next(error);
   }
 };
 
-// 4. Оновити нотатку за ID
+// 4. Оновити нотатку за ID (тільки свою)
 export const updateNote = async (req, res, next) => {
   try {
     const { noteId } = req.params;
-    const updatedNote = await Note.findByIdAndUpdate(noteId, req.body, {
-      returnDocument: 'after',
-      runValidators: true,
-    });
+    const userId = req.user._id;
+
+    const updatedNote = await Note.findOneAndUpdate(
+      { _id: noteId, userId },
+      req.body,
+      {
+        returnDocument: 'after',
+        runValidators: true,
+      },
+    );
 
     if (!updatedNote) {
       throw createHttpError(404, 'Note not found');
@@ -89,11 +106,13 @@ export const updateNote = async (req, res, next) => {
   }
 };
 
-// 5. Видалити нотатку за ID
+// 5. Видалити нотатку за ID (тільки свою)
 export const deleteNote = async (req, res, next) => {
   try {
     const { noteId } = req.params;
-    const deletedNote = await Note.findByIdAndDelete(noteId);
+    const userId = req.user._id;
+
+    const deletedNote = await Note.findOneAndDelete({ _id: noteId, userId });
 
     if (!deletedNote) {
       throw createHttpError(404, 'Note not found');

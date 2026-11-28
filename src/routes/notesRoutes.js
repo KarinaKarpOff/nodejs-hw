@@ -1,3 +1,4 @@
+// src/routes/notesRoutes.js
 import { Router } from 'express';
 import { celebrate } from 'celebrate';
 import {
@@ -13,8 +14,12 @@ import {
   createNoteSchema,
   updateNoteSchema,
 } from '../validations/notesValidation.js';
+import { authenticate } from '../middleware/authenticate.js';
 
 const router = Router();
+
+// Захищаємо всі роути нотаток за допомогою middleware аутентифікації
+router.use(authenticate);
 
 router.get('/notes', celebrate(getAllNotesSchema), getAllNotes);
 
