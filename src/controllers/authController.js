@@ -71,7 +71,14 @@ export const refreshUserSession = async (req, res, next) => {
 
     const isSessionExpired =
       new Date() > new Date(session.refreshTokenValidUntil);
+
     if (isSessionExpired) {
+      // Видаляємо протерміновану сесію та очищуємо кукі перед помилкою 401
+      await Session.deleteOne({ _id: session._id });
+      res.clearCookie('sessionId');
+      res.clearCookie('accessToken');
+      res.clearCookie('refreshToken');
+
       throw createHttpError(401, 'Session token expired');
     }
 

@@ -32,6 +32,6 @@ const notesSchema = new Schema(
 );
 
 // Додаємо індекс на рівні схеми, як того вимагає тест
-notesSchema.index({ tag: 1 });
+notesSchema.index({ tag: 1, userId: 1 });
 
 export const Note = model('Note', notesSchema);
