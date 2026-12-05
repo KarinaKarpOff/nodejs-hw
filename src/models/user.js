@@ -1,38 +1,29 @@
 // src/models/user.js
-import { Schema, model } from 'mongoose';
+
+import { model, Schema } from 'mongoose';
 
 const userSchema = new Schema(
   {
-    username: {
+    username: { type: String, required: false },
+    email: { type: String, unique: true, required: true },
+    password: { type: String, required: true },
+    // Нова властивість
+    avatar: {
       type: String,
-      trim: true,
-    },
-    email: {
-      type: String,
-      required: true,
-      unique: true,
-      trim: true,
-    },
-    password: {
-      type: String,
-      required: true,
-      minlength: 8,
+      required: false,
+      default: 'https://ac.goit.global/fullstack/react/default-avatar.jpg',
     },
   },
-  {
-    timestamps: true,
-    versionKey: false,
-  },
+  { timestamps: true },
 );
 
-// Хук pre('save') для встановлення username за замовчуванням (якщо він не переданий)
 userSchema.pre('save', async function () {
   if (!this.username) {
     this.username = this.email;
   }
 });
 
-// Метод toJSON для видалення пароля з об'єкта користувача перед відправкою у відповідь
+// Перевизначаємо метод toJSON
 userSchema.methods.toJSON = function () {
   const obj = this.toObject();
   delete obj.password;
