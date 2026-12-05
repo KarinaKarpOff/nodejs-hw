@@ -31,10 +31,9 @@ export const setupServer = async () => {
   app.use(notesRoutes);
   app.use(userRoutes);
 
-  app.use(errors());
-
-  // Обробка неіснуючих маршрутів (404)
   app.use(notFoundHandler);
+
+  app.use(errors());
 
   // Глобальний обробник помилок (повинен бути останнім!)
   app.use(errorHandler);
